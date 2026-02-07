@@ -1,0 +1,51 @@
+FROM nvidia/cuda:12.8.0-cudnn-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# System deps
+RUN apt-get update && apt-get install -y \
+    git \
+    build-essential \
+    cmake \
+    python3 \
+    python3-pip \
+    libglib2.0-0 \
+    libsm6 \
+    libxrender1 \
+    libxext6 \
+    libgl1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY . /app
+
+# Upgrade pip & build tools
+RUN pip3 install --upgrade pip setuptools wheel
+
+# Install PyTorch CUDA 12.8
+RUN pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+
+# Python deps needed by Detectron2 build
+RUN pip3 install \
+    pyyaml \
+    cython \
+    numpy==1.26.4
+
+# Other project deps
+RUN pip3 install \
+    hydra-core \
+    omegaconf \
+    pillow \
+    opencv-python \
+    matplotlib \
+    timm \
+    safetensors \
+    huggingface_hub
+
+# Install Detectron2
+RUN pip3 install --no-build-isolation \
+    'git+https://github.com/facebookresearch/detectron2.git'
+
+ENV PYTHONPATH=/app
+
+CMD ["bash"]
